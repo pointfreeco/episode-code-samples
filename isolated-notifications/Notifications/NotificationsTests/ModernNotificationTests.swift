@@ -31,7 +31,7 @@ struct ModernNotificationsTests {
 
   @concurrent @Test func `post from background`() async {
     let model = await Model()
-    let limit = 10_000
+    let limit = 100_000
     for _ in 1...limit {
       await ModernNotificationCenter.default.post(IncrementMessage())
     }
