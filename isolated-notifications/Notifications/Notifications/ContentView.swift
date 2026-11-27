@@ -12,6 +12,7 @@ import SwiftUI
     task = Task.immediate { [weak self] in
       for await _ in ModernNotificationCenter.default.messages(for: IncrementMessage.self) {
         guard let self else { return }
+        print("Listener received message")
         count += 1
       }
     }

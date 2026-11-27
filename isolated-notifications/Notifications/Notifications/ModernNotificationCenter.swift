@@ -8,7 +8,12 @@ final class ModernNotificationCenter: Sendable {
   @MainActor
   private var observers: [ObjectIdentifier: OrderedDictionary<UUID, @MainActor (any MainActorMessage) -> Void>] = [:]
 
-  private let waiters = Mutex<[ObjectIdentifier: [CheckedContinuation<any Message, Never>]]>([:])
+  struct Delivery {
+    let message: any Message
+    let acknowledgement: CheckedContinuation<Void, Never>
+  }
+
+  private let waiters = Mutex<[ObjectIdentifier: [CheckedContinuation<Delivery, Never>]]>([:])
 
   @MainActor
   func post<M: MainActorMessage>(_ message: M) {
@@ -47,11 +52,14 @@ final class ModernNotificationCenter: Sendable {
   protocol MainActorMessage {}
 
   func post<M: Message>(_ message: M) async {
+    defer { print("Post finished") }
     let waiters = waiters.withLock {
       $0.removeValue(forKey: ObjectIdentifier(M.self)) ?? []
     }
     for waiter in waiters {
-      waiter.resume(returning: message)
+      await withCheckedContinuation { continuation in
+        waiter.resume(returning: Delivery(message: message, acknowledgement: continuation))
+      }
     }
   }
 
@@ -61,12 +69,15 @@ final class ModernNotificationCenter: Sendable {
 
   nonisolated(nonsending)
   private func next<M>() async -> M? {
-    await withCheckedContinuation { continuation in
+    let delivery = await withCheckedContinuation { continuation in
       waiters.withLock { waiters in
         waiters[ObjectIdentifier(M.self), default: []].append(continuation)
       }
     }
-    as? M
+    defer {
+      delivery.acknowledgement.resume()
+    }
+    return delivery.message as? M
   }
 
   struct Messages<M>: AsyncSequence {

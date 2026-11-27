@@ -28,5 +28,15 @@ struct ModernNotificationsTests {
     #expect(values == Array(1...10))
     _ = tokens
   }
+
+  @concurrent @Test func `post from background`() async {
+    let model = await Model()
+    let limit = 10_000
+    for _ in 1...limit {
+      await ModernNotificationCenter.default.post(IncrementMessage())
+    }
+    let count = await model.count
+    #expect(count == limit)
+  }
 }
 
