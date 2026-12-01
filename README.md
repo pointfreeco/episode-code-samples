@@ -388,3 +388,8 @@ This repository is the home of code written on episodes of [Point-Free](https://
 1. [Designing for Isolation: Shared Isolation](0384-isolation-design-pt5)
 1. [Designing for Isolation 2: Notifications](0385-notifications-pt1)
 1. [Designing for Isolation 2: Notifications](0386-notifications-pt2)
+1. [Designing for Isolation 2:
+Modern Notifications](0386-notifications-pt3)
+1. [Designing for Isolation 2:
+Async Notifications](0386-notifications-pt4)
+1. [Designing for Isolation 2: Isolated notifications](0386-notifications-pt5)
