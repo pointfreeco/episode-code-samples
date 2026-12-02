@@ -6,26 +6,17 @@ final class ModernNotificationCenter: Sendable {
   static let `default` = ModernNotificationCenter()
 
   @MainActor
-  private var observers: [ObjectIdentifier: OrderedDictionary<UUID, @MainActor (any MainActorMessage) -> Void>] = [:]
+  private var observers:
+    [ObjectIdentifier: OrderedDictionary<UUID, @MainActor (any MainActorMessage) -> Void>] = [:]
 
-
-
-
-
-
-        struct Waiter {
-          let continuation: CheckedContinuation<Delivery, Never>
-          let isolation: any Actor?
-        }
-        struct Delivery {
-          let message: any Message
-          let acknowledgement: CheckedContinuation<Void, Never>
-        }
-
-
-
-
-
+  struct Waiter {
+    let continuation: CheckedContinuation<Delivery, Never>
+    let isolation: any Actor?
+  }
+  struct Delivery {
+    let message: any Message
+    let acknowledgement: CheckedContinuation<Void, Never>
+  }
 
   private let waiters = Mutex<[ObjectIdentifier: [Waiter]]>([:])
 
@@ -94,7 +85,8 @@ final class ModernNotificationCenter: Sendable {
   }
 
   nonisolated(nonsending)
-  private func next<M>(isolation actor: any Actor?) async -> M? {
+    private func next<M>(isolation actor: any Actor?) async -> M?
+  {
     let delivery = await withCheckedContinuation { continuation in
       waiters.withLock { waiters in
         waiters[ObjectIdentifier(M.self), default: []].append(
@@ -139,4 +131,3 @@ final class ModernNotificationCenter: Sendable {
 
   protocol Message: Sendable {}
 }
-
