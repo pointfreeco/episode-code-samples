@@ -1,6 +1,6 @@
 import Synchronization
 
-final class ImmediateClock<Duration: DurationProtocol & Hashable>: Clock {
+final class ImmediateClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
   private let _now: Mutex<Instant>
   var now: Instant {
     _now.withLock(\.self)
@@ -12,14 +12,14 @@ final class ImmediateClock<Duration: DurationProtocol & Hashable>: Clock {
     self._now = Mutex(Instant())
   }
 
-  func sleep(until deadline: Instant, tolerance: Duration?) throws {
+  func sleep(until deadline: Instant, tolerance: Duration?) async throws {
     try Task.checkCancellation()
     _now.withLock { $0 = deadline }
   }
 
   // Implicitly: nonisolated(nonsending)
   func sleep(for duration: Instant.Duration, tolerance: Instant.Duration? = nil) async throws {
-    try sleep(until: now.advanced(by: duration), tolerance: tolerance)
+    try await sleep(until: now.advanced(by: duration), tolerance: tolerance)
   }
 
   struct Instant: InstantProtocol {

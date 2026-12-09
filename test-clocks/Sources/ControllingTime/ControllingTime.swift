@@ -3,13 +3,13 @@ import SwiftUI
 @Observable
 @MainActor
 class CountdownModel {
-  let clock: any Clock<Duration>
+  let clock: any NonsendingClock<Duration>
   var countdown = 60
   private var countdownTask: Task<Void, any Error>?
 
   var isCountingDown: Bool { countdownTask != nil }
 
-  init(clock: any Clock<Duration>) {
+  init(clock: any NonsendingClock<Duration>) {
     self.clock = clock
   }
 
@@ -61,5 +61,5 @@ struct CountdownView: View {
 }
 
 #Preview {
-  CountdownView(model: CountdownModel(clock: ImmediateClock()))
+  CountdownView(model: CountdownModel(clock: ContinuousClock()))
 }
