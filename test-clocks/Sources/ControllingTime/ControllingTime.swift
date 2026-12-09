@@ -28,23 +28,28 @@ struct CountdownView: View {
 
   var body: some View {
     VStack(spacing: 16) {
-      Text(model.countdown, format: .number)
-        .font(.largeTitle.monospacedDigit())
-        .contentTransition(.numericText())
-        .animation(.easeInOut, value: model.countdown)
+      if model.countdown == 0 {
+        Text("🎉")
+          .font(.largeTitle)
+      } else {
+        Text(model.countdown, format: .number)
+          .font(.largeTitle.monospacedDigit())
+          .contentTransition(.numericText())
+          .animation(.easeInOut, value: model.countdown)
 
-      VStack {
-        if model.isCountingDown {
-          Button("Stop", action: model.stopCountdownButtonTapped)
+        VStack {
+          if model.isCountingDown {
+            Button("Stop", action: model.stopCountdownButtonTapped)
+              .transition(.opacity.combined(with: .scale))
+          } else {
+            Button("Start") {
+              model.startCountdownButtonTapped()
+            }
             .transition(.opacity.combined(with: .scale))
-        } else {
-          Button("Start") {
-            model.startCountdownButtonTapped()
           }
-          .transition(.opacity.combined(with: .scale))
         }
+        .animation(.easeInOut, value: model.isCountingDown)
       }
-      .animation(.easeInOut, value: model.isCountingDown)
     }
     .padding()
   }
