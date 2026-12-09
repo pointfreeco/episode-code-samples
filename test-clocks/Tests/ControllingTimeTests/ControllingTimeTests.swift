@@ -5,11 +5,33 @@ import Testing
 
 @MainActor
 @Suite struct ControllingTimeTests {
-  @Test(arguments: 1...1_000) func countdown(_: Int) async throws {
+  @Test func countdown() async throws {
     let model = CountdownModel(clock: ImmediateClock())
     model.startCountdownButtonTapped()
-    try await Task.sleep(for: .seconds(0.1))
+    // try await Task.sleep(for: .seconds(0.1))
     #expect(model.countdown == 0)
+  }
+
+  @Test func `immediate clocks are immediate`() async throws {
+    let clock = ImmediateClock<Duration>()
+    var didSleep = false
+    let task = Task.immediate {
+      try await clock.sleep(for: .seconds(1))
+      didSleep = true
+    }
+    #expect(didSleep)
+    try await task.value
+  }
+
+  @Test func `erased immediate clocks are immediate`() async throws {
+    let clock: any Clock<Duration> = ImmediateClock<Duration>()
+    var didSleep = false
+    let task = Task.immediate {
+      try await clock.sleep(for: .seconds(1))
+      didSleep = true
+    }
+    #expect(didSleep)
+    try await task.value
   }
 
   @Test func testClock() async throws {

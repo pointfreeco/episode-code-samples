@@ -17,6 +17,11 @@ final class ImmediateClock<Duration: DurationProtocol & Hashable>: Clock {
     _now.withLock { $0 = deadline }
   }
 
+  // Implicitly: nonisolated(nonsending)
+  func sleep(for duration: Instant.Duration, tolerance: Instant.Duration? = nil) async throws {
+    try sleep(until: now.advanced(by: duration), tolerance: tolerance)
+  }
+
   struct Instant: InstantProtocol {
     fileprivate let offset: Duration
 
