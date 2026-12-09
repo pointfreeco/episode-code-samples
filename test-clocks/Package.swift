@@ -11,9 +11,15 @@ let package = Package(
       targets: ["ControllingTime"]
     )
   ],
+  dependencies: [
+    .package(url: "https://github.com/pointfreeco/swift-clocks", from: "1.0.0")
+  ],
   targets: [
     .target(
       name: "ControllingTime",
+      dependencies: [
+        .product(name: "Clocks", package: "swift-clocks")
+      ],
       swiftSettings: [
         .enableUpcomingFeature("ApproachableConcurrency")
       ],
