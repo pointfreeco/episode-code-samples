@@ -3,15 +3,20 @@ import SwiftUI
 @Observable
 @MainActor
 class CountdownModel {
+  let clock: any Clock<Duration>
   var countdown = 60
   private var countdownTask: Task<Void, any Error>?
 
   var isCountingDown: Bool { countdownTask != nil }
 
+  init(clock: any Clock<Duration>) {
+    self.clock = clock
+  }
+
   func startCountdownButtonTapped() {
     countdownTask = Task.immediate {
       while countdown > 0 {
-        try await Task.sleep(for: .seconds(1))
+        try await clock.sleep(for: .seconds(1))
         countdown -= 1
       }
     }
@@ -56,5 +61,5 @@ struct CountdownView: View {
 }
 
 #Preview {
-  CountdownView(model: CountdownModel())
+  CountdownView(model: CountdownModel(clock: ImmediateClock()))
 }
