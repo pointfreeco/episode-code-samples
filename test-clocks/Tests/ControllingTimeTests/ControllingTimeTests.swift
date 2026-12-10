@@ -71,23 +71,33 @@ import Testing
     let clock = TestClock<Duration>()
     let model = await CountdownModel(clock: clock)
     await model.startCountdownButtonTapped()
-    //
     await clock.advance(by: .seconds(60))
     let countdown = await model.countdown
     #expect(countdown == 0)
   }
 
-//  @Suite struct NonMainActorTests {
-//    @Test(arguments: 1...1_000) func testClock(_: Int) async throws {
-//      let clock = TestClock()
-//      let model = await CountdownModel(clock: clock)
-//      await model.startCountdownButtonTapped()
-//      await clock.advance(by: .seconds(1))
-//      #expect(await model.countdown == 59)
-//      await clock.advance(by: .seconds(1))
-//      #expect(await model.countdown == 58)
-//      await clock.advance(by: .seconds(58))
-//      #expect(await model.countdown == 0)
-//    }
-//  }
+  @Test func stop() async throws {
+    let clock = TestClock<Duration>()
+    let model = CountdownModel(clock: clock)
+    model.startCountdownButtonTapped()
+    await clock.advance(by: .seconds(2))
+    #expect(model.countdown == 58)
+    model.stopCountdownButtonTapped()
+    await clock.advance(by: .seconds(10))
+    #expect(model.countdown == 58)
+  }
+
+  @Test func `cancellation race`() async throws {
+    let clock = TestClock<Duration>()
+    let task = Task {
+      try await clock.sleep(for: .seconds(1))
+    }
+    await Task { @concurrent in
+      task.cancel()
+    }
+    .value
+    await #expect(throws: CancellationError.self) {
+      try await task.value
+    }
+  }
 }

@@ -1,3 +1,4 @@
+import Foundation
 import Synchronization
 
 final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
@@ -8,8 +9,9 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
     var sleeps: [Sleep] = []
   }
   private struct Sleep {
+    let id: UUID
     let deadline: Instant
-    let continuation: CheckedContinuation<Acknowledgement, Never>
+    let continuation: CheckedContinuation<Acknowledgement, any Error>
     let isolation: any Actor
   }
   private struct Acknowledgement {
@@ -28,20 +30,39 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
       // ???
       return
     }
-
-    let acknowledgement = await withCheckedContinuation { continuation in
-      state.withLock {
-        $0.sleeps.append(
-          Sleep(
-            deadline: deadline,
-            continuation: continuation,
-            isolation: isolation
+    try Task.checkCancellation()
+    let id = UUID()
+    let acknowledgement = try await withTaskCancellationHandler {
+      try await withCheckedThrowingContinuation { continuation in
+        let isCancelled = state.withLock {
+          guard !Task.isCancelled else {
+            return true
+          }
+          $0.sleeps.append(
+            Sleep(
+              id: id,
+              deadline: deadline,
+              continuation: continuation,
+              isolation: isolation
+            )
           )
-        )
+          return false
+        }
+        if isCancelled {
+          continuation.resume(throwing: CancellationError())
+        }
       }
+    } onCancel: {
+      let sleep = state.withLock { state -> Sleep? in
+        guard let index = state.sleeps.firstIndex(where: { $0.id == id })
+        else {
+          return nil
+        }
+        return state.sleeps.remove(at: index)
+      }
+      sleep?.continuation.resume(throwing: CancellationError())
     }
     acknowledgement.continuation.resume()
-    // ...
   }
 
   func advance(by duration: Duration) async {
