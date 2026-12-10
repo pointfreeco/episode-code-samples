@@ -1,4 +1,3 @@
-import Clocks
 import Testing
 
 @testable import ControllingTime
@@ -33,18 +32,24 @@ import Testing
     try await task.value
   }
 
-//  @Test func testClock() async throws {
-//    let clock = TestClock()
-//    let model = CountdownModel(clock: clock)
-//    model.startCountdownButtonTapped()
-//    await clock.advance(by: .seconds(1))
-//    #expect(model.countdown == 59)
-//    await clock.advance(by: .seconds(1))
-//    #expect(model.countdown == 58)
-//    await clock.advance(by: .seconds(58))
-//    #expect(model.countdown == 0)
-//  }
-//
+  @Test func testClock() async throws {
+    let clock = TestClock<Duration>()
+    let model = CountdownModel(clock: clock)
+    model.startCountdownButtonTapped()
+    clock.advance(by: .seconds(1))
+    try await Task.sleep(for: .seconds(0.001))
+    #expect(model.countdown == 59)
+  }
+
+  @Test func `advance 2 seconds`() async throws {
+    let clock = TestClock<Duration>()
+    let model = CountdownModel(clock: clock)
+    model.startCountdownButtonTapped()
+    clock.advance(by: .seconds(2))
+    try await Task.sleep(for: .seconds(0.001))
+    #expect(model.countdown == 58)
+  }
+
 //  @Suite struct NonMainActorTests {
 //    @Test(arguments: 1...1_000) func testClock(_: Int) async throws {
 //      let clock = TestClock()
