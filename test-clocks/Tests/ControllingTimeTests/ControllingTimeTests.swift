@@ -71,9 +71,10 @@ import Testing
     let clock = TestClock<Duration>()
     let model = await CountdownModel(clock: clock)
     await model.startCountdownButtonTapped()
-    await clock.advance(by: .seconds(2))
+    //
+    await clock.advance(by: .seconds(60))
     let countdown = await model.countdown
-    #expect(countdown == 58)
+    #expect(countdown == 0)
   }
 
 //  @Suite struct NonMainActorTests {

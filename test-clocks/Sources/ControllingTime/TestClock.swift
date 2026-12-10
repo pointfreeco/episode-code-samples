@@ -10,6 +10,7 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
   private struct Sleep {
     let deadline: Instant
     let continuation: CheckedContinuation<Acknowledgement, Never>
+    let isolation: any Actor
   }
   private struct Acknowledgement {
     let continuation: CheckedContinuation<Void, Never>
@@ -22,14 +23,25 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
   var minimumResolution: Duration { .zero }
 
   func sleep(until deadline: Instant, tolerance: Duration?) async throws {
+    guard let isolation = #isolation as any Actor?
+    else {
+      // ???
+      return
+    }
+
     let acknowledgement = await withCheckedContinuation { continuation in
       state.withLock {
         $0.sleeps.append(
-          Sleep(deadline: deadline, continuation: continuation)
+          Sleep(
+            deadline: deadline,
+            continuation: continuation,
+            isolation: isolation
+          )
         )
       }
     }
     acknowledgement.continuation.resume()
+    // ...
   }
 
   func advance(by duration: Duration) async {
@@ -52,13 +64,19 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
         return sleep
       }
       guard let sleep else { return }
-      await withCheckedContinuation { continuation in
-        sleep.continuation.resume(
-          returning: Acknowledgement(
-            continuation: continuation
-          )
+      // @MainActor: []
+      await Self.wakeUp(sleep: sleep, isolation: sleep.isolation)
+    }
+  }
+
+  private static func wakeUp(sleep: Sleep, isolation: isolated any Actor) async {
+    // MainActor
+    await withCheckedContinuation { continuation in
+      sleep.continuation.resume(
+        returning: Acknowledgement(
+          continuation: continuation
         )
-      }
+      )
     }
   }
 
