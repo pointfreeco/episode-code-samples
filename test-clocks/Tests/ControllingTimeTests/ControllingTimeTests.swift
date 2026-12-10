@@ -55,8 +55,25 @@ import Testing
     let model = CountdownModel(clock: clock)
     model.startCountdownButtonTapped()
     await clock.advance(by: .seconds(2))
-    try await Task.sleep(for: .seconds(0.001))
     #expect(model.countdown == 58)
+  }
+
+  @Test func `advance 60 seconds`() async throws {
+    let clock = TestClock<Duration>()
+    let model = CountdownModel(clock: clock)
+    model.startCountdownButtonTapped()
+    await clock.advance(by: .seconds(60))
+    #expect(model.countdown == 0)
+  }
+
+  @Test(arguments: 1...1_000)
+  @concurrent func `advance 2 seconds from a different isolation domain`(_: Int) async throws {
+    let clock = TestClock<Duration>()
+    let model = await CountdownModel(clock: clock)
+    await model.startCountdownButtonTapped()
+    await clock.advance(by: .seconds(2))
+    let countdown = await model.countdown
+    #expect(countdown == 58)
   }
 
 //  @Suite struct NonMainActorTests {

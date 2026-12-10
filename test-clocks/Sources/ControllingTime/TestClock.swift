@@ -37,13 +37,21 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
   }
 
   func advance(to deadline: Instant) async {
-    let sleeps = state.withLock { state in
-      state.now = deadline
-      let sleeps = state.sleeps.filter { $0.deadline <= state.now }
-      state.sleeps.removeAll { $0.deadline <= state.now }
-      return sleeps
-    }
-    for sleep in sleeps {
+    while true {
+      let sleep = state.withLock { state -> Sleep? in
+        state.sleeps.sort { $0.deadline < $1.deadline }
+        guard
+          let sleep = state.sleeps.first,
+          sleep.deadline <= deadline
+        else {
+          state.now = deadline
+          return nil
+        }
+        state.now = sleep.deadline
+        state.sleeps.removeFirst()
+        return sleep
+      }
+      guard let sleep else { return }
       await withCheckedContinuation { continuation in
         sleep.continuation.resume(
           returning: Acknowledgement(
@@ -69,7 +77,10 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
       other.offset - self.offset
     }
 
-    static func < (lhs: borrowing TestClock<Duration>.Instant, rhs: borrowing TestClock<Duration>.Instant) -> Bool {
+    static func < (
+      lhs: borrowing TestClock<Duration>.Instant,
+      rhs: borrowing TestClock<Duration>.Instant
+    ) -> Bool {
       lhs.offset < rhs.offset
     }
   }
