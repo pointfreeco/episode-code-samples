@@ -32,20 +32,29 @@ import Testing
     try await task.value
   }
 
-  @Test func testClock() async throws {
+  @Test(arguments: 1...1000) func testClock(_: Int) async throws {
     let clock = TestClock<Duration>()
     let model = CountdownModel(clock: clock)
     model.startCountdownButtonTapped()
-    clock.advance(by: .seconds(1))
-    try await Task.sleep(for: .seconds(0.001))
+    await clock.advance(by: .seconds(1))
     #expect(model.countdown == 59)
+  }
+
+  @Test func `countdown 60 seconds`() async throws {
+    let clock = TestClock<Duration>()
+    let model = CountdownModel(clock: clock)
+    model.startCountdownButtonTapped()
+    for _ in 1...60 {
+      await clock.advance(by: .seconds(1))
+    }
+    #expect(model.countdown == 0)
   }
 
   @Test func `advance 2 seconds`() async throws {
     let clock = TestClock<Duration>()
     let model = CountdownModel(clock: clock)
     model.startCountdownButtonTapped()
-    clock.advance(by: .seconds(2))
+    await clock.advance(by: .seconds(2))
     try await Task.sleep(for: .seconds(0.001))
     #expect(model.countdown == 58)
   }

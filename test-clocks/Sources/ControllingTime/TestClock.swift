@@ -9,6 +9,9 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
   }
   private struct Sleep {
     let deadline: Instant
+    let continuation: CheckedContinuation<Acknowledgement, Never>
+  }
+  private struct Acknowledgement {
     let continuation: CheckedContinuation<Void, Never>
   }
 
@@ -19,20 +22,21 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
   var minimumResolution: Duration { .zero }
 
   func sleep(until deadline: Instant, tolerance: Duration?) async throws {
-    await withCheckedContinuation { continuation in
+    let acknowledgement = await withCheckedContinuation { continuation in
       state.withLock {
         $0.sleeps.append(
           Sleep(deadline: deadline, continuation: continuation)
         )
       }
     }
+    acknowledgement.continuation.resume()
   }
 
-  func advance(by duration: Duration) {
-    advance(to: now.advanced(by: duration))
+  func advance(by duration: Duration) async {
+    await advance(to: now.advanced(by: duration))
   }
 
-  func advance(to deadline: Instant) {
+  func advance(to deadline: Instant) async {
     let sleeps = state.withLock { state in
       state.now = deadline
       let sleeps = state.sleeps.filter { $0.deadline <= state.now }
@@ -40,7 +44,13 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
       return sleeps
     }
     for sleep in sleeps {
-      sleep.continuation.resume()
+      await withCheckedContinuation { continuation in
+        sleep.continuation.resume(
+          returning: Acknowledgement(
+            continuation: continuation
+          )
+        )
+      }
     }
   }
 
