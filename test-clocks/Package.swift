@@ -11,9 +11,15 @@ let package = Package(
       targets: ["ControllingTime"]
     )
   ],
+  dependencies: [
+    .package(url: "https://github.com/pointfreeco/swift-issue-reporting", from: "2.0.0")
+  ],
   targets: [
     .target(
       name: "ControllingTime",
+      dependencies: [
+        .product(name: "IssueReporting", package: "swift-issue-reporting")
+      ],
       swiftSettings: [
         .enableUpcomingFeature("ApproachableConcurrency")
       ],

@@ -64,6 +64,16 @@ import Testing
     model.startCountdownButtonTapped()
     await clock.advance(by: .seconds(60))
     #expect(model.countdown == 0)
+    try /*await*/ clock.checkSleeps()
+  }
+
+  @concurrent
+  @Test func run() async throws {
+    let clock = TestClock<Duration>()
+    let model = await CountdownModel(clock: clock)
+    await model.startCountdownButtonTapped()
+    await clock.run(/*timeout: .seconds(1)*/)
+    #expect(await model.countdown == 0)
   }
 
   @Test(arguments: 1...1_000)
@@ -83,8 +93,8 @@ import Testing
     await clock.advance(by: .seconds(2))
     #expect(model.countdown == 58)
     model.stopCountdownButtonTapped()
-    await clock.advance(by: .seconds(10))
     #expect(model.countdown == 58)
+    try clock.checkSleeps()
   }
 
   @Test func `cancellation race`() async throws {
@@ -99,5 +109,10 @@ import Testing
     await #expect(throws: CancellationError.self) {
       try await task.value
     }
+  }
+
+  @Test @concurrent func `sleep in non-isolated context`() async throws {
+    let clock = TestClock<Duration>()
+    try await clock.sleep(for: .seconds(1))
   }
 }

@@ -18,6 +18,7 @@ class CountdownModel {
       while countdown > 0 {
         try await clock.sleep(for: .seconds(1))
         countdown -= 1
+        //{ Thread.sleep(forTimeInterval: 0.0001) }()
       }
     }
   }

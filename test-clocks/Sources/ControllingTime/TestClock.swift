@@ -1,4 +1,5 @@
 import Foundation
+import IssueReporting
 import Synchronization
 
 final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
@@ -22,12 +23,14 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
     state.withLock(\.now)
   }
 
+//  import Clocks
+
   var minimumResolution: Duration { .zero }
 
   func sleep(until deadline: Instant, tolerance: Duration?) async throws {
     guard let isolation = #isolation as any Actor?
     else {
-      // ???
+      reportIssue("Cannot sleep from non-isolated contexts")
       return
     }
     try Task.checkCancellation()
@@ -98,6 +101,20 @@ final class TestClock<Duration: DurationProtocol & Hashable>: NonsendingClock {
           continuation: continuation
         )
       )
+    }
+  }
+
+  func run() async {
+    while let deadline = state.withLock({ $0.sleeps.map(\.deadline).min() }) {
+      await advance(to: deadline)
+    }
+  }
+
+  struct SleepsError: Error {}
+  func checkSleeps() throws {
+    guard state.withLock(\.sleeps.isEmpty)
+    else {
+      throw SleepsError()
     }
   }
 
