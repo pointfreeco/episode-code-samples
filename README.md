@@ -387,9 +387,9 @@ This repository is the home of code written on episodes of [Point-Free](https://
 1. [Designing for Isolation: Isolated Shell](0383-isolation-design-pt4)
 1. [Designing for Isolation: Shared Isolation](0384-isolation-design-pt5)
 1. [Designing for Isolation 2: Notifications](0385-notifications-pt1)
-1. [Designing for Isolation 2: Notifications](0386-notifications-pt2)
-1. [Designing for Isolation 2:
-Modern Notifications](0386-notifications-pt3)
-1. [Designing for Isolation 2:
-Async Notifications](0386-notifications-pt4)
-1. [Designing for Isolation 2: Isolated notifications](0386-notifications-pt5)
+1. [Designing for Isolation 2: Newer Notifications](0386-notifications-pt2)
+1. [Designing for Isolation 2: Modern Notifications](0387-notifications-pt3)
+1. [Designing for Isolation 2: Async Notifications](0388-notifications-pt4)
+1. [Designing for Isolation 2: Isolated Notifications](0389-notifications-pt5)
+1. [Designing for Isolation 3: Clocks](0390-clocks2-pt1)
+1. [Designing for Isolation 3: Immediate Clocks](0391-clocks2-pt2)
